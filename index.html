@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sesión 4A – Consolidación: Clasificación y señalización de zonas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body{font-family:system-ui,Arial,sans-serif;max-width:1100px;margin:24px;line-height:1.35}
+ h1{margin-bottom:6px}
+ .card{border:1px solid #ddd;border-radius:14px;padding:16px;margin:14px 0}
+ .muted{opacity:.75}
+ input,select{padding:7px;border-radius:8px;border:1px solid #ccc}
+ button{padding:10px 14px;border-radius:10px;border:1px solid #222;background:#fff;cursor:pointer}
+ button:hover{background:#f6f6f6}
+ .ok{outline:3px solid #7ddc7d}
+ .bad{outline:3px solid #ff9a9a}
+ .feedback{font-weight:700;margin-top:8px}
+ .small{font-size:.95rem}
+</style>
+</head>
+<body>
+
+<h1>Sesión 4A – Actividad de consolidación</h1>
+<p class="muted small">
+Clasificación y señalización de zonas. Actividad <b>no evaluable</b>, autocorregible.
+</p>
+
+<div class="card">
+<h2>1) Completa los huecos</h2>
+<ol id="huecos"></ol>
+</div>
+
+<div class="card">
+<h2>2) Relaciona zona y color</h2>
+<ol id="colores"></ol>
+</div>
+
+<div class="card">
+<h2>3) Verdadero / Falso</h2>
+<div id="vf"></div>
+</div>
+
+<div class="card">
+<h2>4) Mini-test (15 preguntas)</h2>
+<ol id="test"></ol>
+</div>
+
+<div class="card">
+<button onclick="corregir()">Corregir</button>
+<button onclick="cargar()">Reiniciar</button>
+<p class="feedback" id="total"></p>
+</div>
+
+<script>
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+
+const HUECOS=[
+ {q:"Una zona donde no se superan los límites de dosis efectiva del público es una zona ____.",a:"no clasificada"},
+ {q:"Si se superan los límites del público pero no los de estudiantes de 17 años, la zona es ____.",a:"vigilada"},
+ {q:"Si se superan los límites de los estudiantes de 17 años pero no los de los TPE, la zona es ____.",a:"controlada"},
+ {q:"El símbolo de señalización radiológica es el ____ radiactivo.",a:"trébol"}
+];
+
+const COLORES=[
+ {z:"Zona vigilada",c:"gris azulado"},
+ {z:"Zona controlada normal",c:"verde"},
+ {z:"Zona controlada de permanencia limitada",c:"amarillo"},
+ {z:"Zona controlada de permanencia reglamentada",c:"naranja"},
+ {z:"Zona controlada de acceso prohibido",c:"rojo"}
+];
+
+const VF=[
+ {t:"La zona no clasificada no se señaliza.",k:true},
+ {t:"El color rojo indica acceso prohibido.",k:true},
+ {t:"La zona vigilada puede superar los límites del público.",k:true},
+ {t:"El fondo punteado indica contaminación radiactiva.",k:true}
+];
+
+const TEST=[
+ {q:"Una zona donde no se superan los límites de dosis efectiva del público es:",
+  o:["Zona vigilada","Zona controlada","Zona no clasificada","Acceso prohibido"],c:2},
+ {q:"Si se superan los límites del público pero no los de estudiantes de 17 años, la zona es:",
+  o:["No clasificada","Vigilada","Controlada","Acceso prohibido"],c:1},
+ {q:"Si se superan los límites de los estudiantes de 17 años pero no los de los TPE, la zona es:",
+  o:["Vigilada","No clasificada","Controlada","Acceso prohibido"],c:2},
+ {q:"Una zona controlada normal se caracteriza porque:",
+  o:["Se superan los límites de los TPE","No se superan los límites de los TPE","No requiere señalización","Es equivalente a una zona vigilada"],c:1},
+ {q:"¿Qué color corresponde a una zona vigilada?",
+  o:["Verde","Amarillo","Gris azulado","Naranja"],c:2},
+ {q:"¿Qué color identifica una zona controlada normal?",
+  o:["Gris azulado","Verde","Amarillo","Rojo"],c:1},
+ {q:"El color amarillo corresponde a:",
+  o:["Zona vigilada","Zona controlada normal","Zona controlada de permanencia limitada","Zona de acceso prohibido"],c:2},
+ {q:"El color naranja corresponde a:",
+  o:["Zona controlada normal","Zona vigilada","Zona controlada de permanencia reglamentada","Zona de acceso prohibido"],c:2},
+ {q:"El color rojo indica:",
+  o:["Zona vigilada","Zona controlada normal","Zona controlada de permanencia limitada","Zona controlada de acceso prohibido"],c:3},
+ {q:"El símbolo de la señalización radiológica es:",
+  o:["Un triángulo","El trébol radiactivo","Un círculo","Una calavera"],c:1},
+ {q:"El fondo liso de una señal radiológica indica:",
+  o:["Contaminación","Irradiación externa","Zona vigilada","Riesgo combinado"],c:1},
+ {q:"El fondo punteado de una señal radiológica indica:",
+  o:["Irradiación externa","Zona controlada","Contaminación radiactiva","Exposición potencial"],c:2},
+ {q:"Las zonas no clasificadas:",
+  o:["Deben señalizarse","No requieren señalización radiológica","Son zonas vigiladas","Tienen color gris azulado"],c:1},
+ {q:"La finalidad principal de la señalización radiológica es:",
+  o:["Restringir el acceso","Indicar colores","Informar del riesgo radiológico","Sustituir la formación"],c:2},
+ {q:"¿Cuál es la zona con mayor restricción de acceso?",
+  o:["Zona vigilada","Zona controlada normal","Zona controlada de permanencia limitada","Zona controlada de acceso prohibido"],c:3}
+];
+
+function cargar(){
+ let h=document.getElementById("huecos");h.innerHTML="";
+ HUECOS.forEach(x=>h.innerHTML+=`<li>${x.q}<br><input data-a="${x.a}"></li>`);
+
+ let c=document.getElementById("colores");c.innerHTML="";
+ COLORES.forEach(x=>c.innerHTML+=`<li>${x.z}: <select data-a="${x.c}">
+ <option></option><option>gris azulado</option><option>verde</option>
+ <option>amarillo</option><option>naranja</option><option>rojo</option>
+ </select></li>`);
+
+ let v=document.getElementById("vf");v.innerHTML="";
+ VF.forEach((x,i)=>v.innerHTML+=`<p>${x.t}<br>
+ <label><input type="radio" name="v${i}" value="true">V</label>
+ <label><input type="radio" name="v${i}" value="false">F</label></p>`);
+
+ let t=document.getElementById("test");t.innerHTML="";
+ TEST.forEach((x,i)=>t.innerHTML+=`<li>${x.q}<br>`+
+ x.o.map((o,j)=>`<label><input type="radio" name="t${i}" value="${j}">${o}</label><br>`).join("")+`</li>`);
+
+ document.querySelectorAll(".ok,.bad").forEach(e=>e.classList.remove("ok","bad"));
+ document.getElementById("total").textContent="";
+}
+
+function corregir(){
+ let score=0,max=0;
+ document.querySelectorAll("#huecos input").forEach(i=>{max++; if(norm(i.value)==norm(i.dataset.a)) score++;});
+ document.querySelectorAll("#colores select").forEach(s=>{max++; if(norm(s.value)==norm(s.dataset.a)) score++;});
+ VF.forEach((x,i)=>{max++; let v=document.querySelector(`input[name=v${i}]:checked`); if(v && String(x.k)==v.value) score++;});
+ TEST.forEach((x,i)=>{max++; let v=document.querySelector(`input[name=t${i}]:checked`); if(v && Number(v.value)==x.c) score++;});
+ document.getElementById("total").textContent=`Resultado: ${score}/${max}`;
+}
+
+cargar();
+</script>
+</body>
+</html>
